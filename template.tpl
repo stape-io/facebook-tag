@@ -1121,7 +1121,7 @@ function getClickAndBrowserId(data, eventData) {
       const fbclid = decodeUriComponent(urlParsed.searchParams.fbclid);
       const fbcParts = ids.fbc ? ids.fbc.split('.') : [];
 
-      if (isValidValue(fbclid) && (!ids.fbc || fbcParts[fbcParts.length - 1] !== fbclid)) {
+      if (isValidValue(fbclid) && (!ids.fbc || fbcParts[3] !== fbclid)) {
         ids.fbc = 'fb.' + subDomainIndex + '.' + getTimestampMillis() + '.' + fbclid;
       }
     }
@@ -2758,6 +2758,228 @@ scenarios:
 
     callLater(() => {
       assertThat(requestBody.data[0].user_data.fbc).isEqualTo(undefined);
+    });
+- name: '[Click ID] Preserves FBC with a Parameter Builder appendix for the same click'
+  code: |-
+    const expectedFbc = 'fb.1.1747940000000.CLICK.AQYAAQMD';
+    const expectedFbp = 'fb.1.1747940000000.1234567890.AQYCAQMD';
+    mockData.actionSource = 'website';
+    mock('getTimestampMillis', 1747945830456);
+    mock('computeEffectiveTldPlusOne', 'example.com');
+    mock('getAllEventData', {
+      event_name: 'page_view',
+      page_location: 'https://example.com/p?fbclid=CLICK'
+    });
+    mock('getCookieValues', (name) => {
+      if (name === '_fbc') return ['fb.1.1747940000000.CLICK.AQYAAQMD'];
+      if (name === '_fbp') return [expectedFbp];
+      return [];
+    });
+
+    let writtenFbc;
+    let writtenFbp;
+    let requestBody;
+    mock('setCookie', (name, value) => {
+      if (name === '_fbc') writtenFbc = value;
+      if (name === '_fbp') writtenFbp = value;
+    });
+    mock('sendHttpRequest', (requestUrl, requestOptions, body) => {
+      requestBody = JSON.parse(body);
+      return Promise.create((resolve) => resolve({ statusCode: 200 }));
+    });
+
+    runCode(mockData);
+
+    callLater(() => {
+      assertThat(writtenFbc).isEqualTo(expectedFbc);
+      assertThat(writtenFbp).isEqualTo(expectedFbp);
+      assertThat(requestBody.data[0].user_data.fbc).isEqualTo(expectedFbc);
+      assertThat(requestBody.data[0].user_data.fbp).isEqualTo(expectedFbp);
+    });
+- name: '[Click ID] Preserves classic FBC for the same click'
+  code: |-
+    const expectedFbc = 'fb.1.1747940000000.CLICK';
+    const expectedFbp = 'fb.1.1747940000000.1234567890.AQYCAQMD';
+    mockData.actionSource = 'website';
+    mock('getTimestampMillis', 1747945830456);
+    mock('computeEffectiveTldPlusOne', 'example.com');
+    mock('getAllEventData', {
+      event_name: 'page_view',
+      page_location: 'https://example.com/p?fbclid=CLICK'
+    });
+    mock('getCookieValues', (name) => {
+      if (name === '_fbc') return ['fb.1.1747940000000.CLICK'];
+      if (name === '_fbp') return [expectedFbp];
+      return [];
+    });
+
+    let writtenFbc;
+    let writtenFbp;
+    let requestBody;
+    mock('setCookie', (name, value) => {
+      if (name === '_fbc') writtenFbc = value;
+      if (name === '_fbp') writtenFbp = value;
+    });
+    mock('sendHttpRequest', (requestUrl, requestOptions, body) => {
+      requestBody = JSON.parse(body);
+      return Promise.create((resolve) => resolve({ statusCode: 200 }));
+    });
+
+    runCode(mockData);
+
+    callLater(() => {
+      assertThat(writtenFbc).isEqualTo(expectedFbc);
+      assertThat(writtenFbp).isEqualTo(expectedFbp);
+      assertThat(requestBody.data[0].user_data.fbc).isEqualTo(expectedFbc);
+      assertThat(requestBody.data[0].user_data.fbp).isEqualTo(expectedFbp);
+    });
+- name: '[Click ID] Preserves FBC without a new click'
+  code: |-
+    const expectedFbc = 'fb.1.1747940000000.CLICK.AQYAAQMD';
+    const expectedFbp = 'fb.1.1747940000000.1234567890.AQYCAQMD';
+    mockData.actionSource = 'website';
+    mock('getTimestampMillis', 1747945830456);
+    mock('computeEffectiveTldPlusOne', 'example.com');
+    mock('getAllEventData', {
+      event_name: 'page_view',
+      page_location: 'https://example.com/p'
+    });
+    mock('getCookieValues', (name) => {
+      if (name === '_fbc') return ['fb.1.1747940000000.CLICK.AQYAAQMD'];
+      if (name === '_fbp') return [expectedFbp];
+      return [];
+    });
+
+    let writtenFbc;
+    let writtenFbp;
+    let requestBody;
+    mock('setCookie', (name, value) => {
+      if (name === '_fbc') writtenFbc = value;
+      if (name === '_fbp') writtenFbp = value;
+    });
+    mock('sendHttpRequest', (requestUrl, requestOptions, body) => {
+      requestBody = JSON.parse(body);
+      return Promise.create((resolve) => resolve({ statusCode: 200 }));
+    });
+
+    runCode(mockData);
+
+    callLater(() => {
+      assertThat(writtenFbc).isEqualTo(expectedFbc);
+      assertThat(writtenFbp).isEqualTo(expectedFbp);
+      assertThat(requestBody.data[0].user_data.fbc).isEqualTo(expectedFbc);
+      assertThat(requestBody.data[0].user_data.fbp).isEqualTo(expectedFbp);
+    });
+- name: '[Click ID] Creates a new FBC for a different click'
+  code: |-
+    const expectedFbc = 'fb.1.1747945830456.NEW';
+    const expectedFbp = 'fb.1.1747940000000.1234567890.AQYCAQMD';
+    mockData.actionSource = 'website';
+    mock('getTimestampMillis', 1747945830456);
+    mock('computeEffectiveTldPlusOne', 'example.com');
+    mock('getAllEventData', {
+      event_name: 'page_view',
+      page_location: 'https://example.com/p?fbclid=NEW'
+    });
+    mock('getCookieValues', (name) => {
+      if (name === '_fbc') return ['fb.1.1747940000000.CLICK.AQYAAQMD'];
+      if (name === '_fbp') return [expectedFbp];
+      return [];
+    });
+
+    let writtenFbc;
+    let writtenFbp;
+    let requestBody;
+    mock('setCookie', (name, value) => {
+      if (name === '_fbc') writtenFbc = value;
+      if (name === '_fbp') writtenFbp = value;
+    });
+    mock('sendHttpRequest', (requestUrl, requestOptions, body) => {
+      requestBody = JSON.parse(body);
+      return Promise.create((resolve) => resolve({ statusCode: 200 }));
+    });
+
+    runCode(mockData);
+
+    callLater(() => {
+      assertThat(writtenFbc).isEqualTo(expectedFbc);
+      assertThat(writtenFbp).isEqualTo(expectedFbp);
+      assertThat(requestBody.data[0].user_data.fbc).isEqualTo(expectedFbc);
+      assertThat(requestBody.data[0].user_data.fbp).isEqualTo(expectedFbp);
+    });
+- name: '[Click ID] Creates FBC for a first click'
+  code: |-
+    const expectedFbc = 'fb.1.1747945830456.NEW';
+    const expectedFbp = 'fb.1.1747940000000.1234567890.AQYCAQMD';
+    mockData.actionSource = 'website';
+    mock('getTimestampMillis', 1747945830456);
+    mock('computeEffectiveTldPlusOne', 'example.com');
+    mock('getAllEventData', {
+      event_name: 'page_view',
+      page_location: 'https://example.com/p?fbclid=NEW'
+    });
+    mock('getCookieValues', (name) => {
+      if (name === '_fbc') return [];
+      if (name === '_fbp') return [expectedFbp];
+      return [];
+    });
+
+    let writtenFbc;
+    let writtenFbp;
+    let requestBody;
+    mock('setCookie', (name, value) => {
+      if (name === '_fbc') writtenFbc = value;
+      if (name === '_fbp') writtenFbp = value;
+    });
+    mock('sendHttpRequest', (requestUrl, requestOptions, body) => {
+      requestBody = JSON.parse(body);
+      return Promise.create((resolve) => resolve({ statusCode: 200 }));
+    });
+
+    runCode(mockData);
+
+    callLater(() => {
+      assertThat(writtenFbc).isEqualTo(expectedFbc);
+      assertThat(writtenFbp).isEqualTo(expectedFbp);
+      assertThat(requestBody.data[0].user_data.fbc).isEqualTo(expectedFbc);
+      assertThat(requestBody.data[0].user_data.fbp).isEqualTo(expectedFbp);
+    });
+- name: '[Click ID] Does not create FBC without a click or cookie'
+  code: |-
+    const expectedFbc = undefined;
+    const expectedFbp = 'fb.1.1747940000000.1234567890.AQYCAQMD';
+    mockData.actionSource = 'website';
+    mock('getTimestampMillis', 1747945830456);
+    mock('computeEffectiveTldPlusOne', 'example.com');
+    mock('getAllEventData', {
+      event_name: 'page_view',
+      page_location: 'https://example.com/p'
+    });
+    mock('getCookieValues', (name) => {
+      if (name === '_fbc') return [];
+      if (name === '_fbp') return [expectedFbp];
+      return [];
+    });
+
+    let writtenFbc;
+    let writtenFbp;
+    let requestBody;
+    mock('setCookie', (name, value) => {
+      if (name === '_fbc') writtenFbc = value;
+      if (name === '_fbp') writtenFbp = value;
+    });
+    mock('sendHttpRequest', (requestUrl, requestOptions, body) => {
+      requestBody = JSON.parse(body);
+      return Promise.create((resolve) => resolve({ statusCode: 200 }));
+    });
+
+    runCode(mockData);
+
+    callLater(() => {
+      assertThat(writtenFbc).isEqualTo(expectedFbc);
+      assertThat(writtenFbp).isEqualTo(expectedFbp);
+      assertThat(requestBody.data[0].user_data.fbc).isEqualTo(expectedFbc);
+      assertThat(requestBody.data[0].user_data.fbp).isEqualTo(expectedFbp);
     });
 - name: '[Price] A blank item price still fills in a value on a Purchase event'
   code: |-
