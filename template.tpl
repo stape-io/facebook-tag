@@ -2907,6 +2907,9 @@ setup: "const JSON = require('JSON');\nconst Promise = require('Promise');\ncons
 
 ___NOTES___
 
+2026-11-30 - Change Notes:
+  - A _fbc cookie written by the Meta Parameter Builder (fb.{subdomain}.{creation time}.{fbclid}.{appendix}) is no longer replaced when the URL carries the same fbclid: the URL's fbclid is now compared with the cookie's fbclid part instead of its last part, so the original creation time and the appendix are kept in the cookie and in the Conversions API request
+
 2026-11-18 - Change Notes:
   - Credentials are no longer sent in the request URL, so they don't leak into request logs, proxy logs or the server Preview's outgoing-request list: the Conversions API access token now goes in the Authorization header (for the main pixel and every multi-pixel row), and the App Secret Proof goes in the request body
 
