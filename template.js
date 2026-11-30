@@ -92,7 +92,7 @@ function getClickAndBrowserId(data, eventData) {
       const fbclid = decodeUriComponent(urlParsed.searchParams.fbclid);
       const fbcParts = ids.fbc ? ids.fbc.split('.') : [];
 
-      if (isValidValue(fbclid) && (!ids.fbc || fbcParts[fbcParts.length - 1] !== fbclid)) {
+      if (isValidValue(fbclid) && (!ids.fbc || fbcParts[3] !== fbclid)) {
         ids.fbc = 'fb.' + subDomainIndex + '.' + getTimestampMillis() + '.' + fbclid;
       }
     }
