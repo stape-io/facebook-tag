@@ -1,6 +1,8 @@
 homepage: 'https://stape.io/'
 documentation: 'https://github.com/stape-io/facebook-tag'
 versions:
+  - sha: ee410ab64b7406310ebef44ce86b5e19d7d76e99
+    changeNotes: Kept the Meta Parameter Builder _fbc cookie (with its appendix) when the URL carries the same fbclid, instead of replacing it.
   - sha: 13b9f375605a624dd968276d457eeb4090b47275
     changeNotes: Moved the access token to the Authorization header and the App Secret Proof to the request body, keeping credentials out of the request URL.
   - sha: 0c0e8cb5c299526bbf53649bcf2a28fa919320e4

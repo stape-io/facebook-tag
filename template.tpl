@@ -1121,7 +1121,7 @@ function getClickAndBrowserId(data, eventData) {
       const fbclid = decodeUriComponent(urlParsed.searchParams.fbclid);
       const fbcParts = ids.fbc ? ids.fbc.split('.') : [];
 
-      if (isValidValue(fbclid) && (!ids.fbc || fbcParts[fbcParts.length - 1] !== fbclid)) {
+      if (isValidValue(fbclid) && (!ids.fbc || fbcParts[3] !== fbclid)) {
         ids.fbc = 'fb.' + subDomainIndex + '.' + getTimestampMillis() + '.' + fbclid;
       }
     }
@@ -2759,6 +2759,59 @@ scenarios:
     callLater(() => {
       assertThat(requestBody.data[0].user_data.fbc).isEqualTo(undefined);
     });
+- name: '[Click ID] _fbc is kept for the same click and replaced for a new one'
+  code: |-
+    const fbp = 'fb.1.1747940000000.1234567890.AQYCAQMD';
+    const paramBuilderFbc = 'fb.1.1747940000000.CLICK.AQYAAQMD';
+    const newFbc = 'fb.1.1747945830456.NEW';
+
+    mockData.actionSource = 'website';
+    mock('computeEffectiveTldPlusOne', 'example.com');
+
+    [
+      // Same click: kept as is, with or without the Parameter Builder appendix.
+      { fbc: paramBuilderFbc, query: '?fbclid=CLICK', expected: paramBuilderFbc },
+      { fbc: 'fb.1.1747940000000.CLICK', query: '?fbclid=CLICK', expected: 'fb.1.1747940000000.CLICK' },
+      // No click in the URL: kept as is.
+      { fbc: paramBuilderFbc, query: '', expected: paramBuilderFbc },
+      // Different click: replaced.
+      { fbc: paramBuilderFbc, query: '?fbclid=NEW', expected: newFbc },
+      // First click: created.
+      { fbc: undefined, query: '?fbclid=NEW', expected: newFbc },
+      // No click and no cookie: none.
+      { fbc: undefined, query: '', expected: undefined }
+    ].forEach((scenario) => {
+      mock('getAllEventData', {
+        event_name: 'page_view',
+        page_location: 'https://example.com/p' + scenario.query
+      });
+      mock('getCookieValues', (name) => {
+        if (name === '_fbc') return scenario.fbc ? [scenario.fbc] : [];
+        if (name === '_fbp') return [fbp];
+        return [];
+      });
+
+      let writtenFbc;
+      let writtenFbp;
+      let requestBody;
+      mock('setCookie', (name, value) => {
+        if (name === '_fbc') writtenFbc = value;
+        if (name === '_fbp') writtenFbp = value;
+      });
+      mock('sendHttpRequest', (requestUrl, requestOptions, body) => {
+        requestBody = JSON.parse(body);
+        return Promise.create((resolve) => resolve({ statusCode: 200 }));
+      });
+
+      runCode(mockData);
+
+      callLater(() => {
+        assertThat(writtenFbc).isEqualTo(scenario.expected);
+        assertThat(writtenFbp).isEqualTo(fbp);
+        assertThat(requestBody.data[0].user_data.fbc).isEqualTo(scenario.expected);
+        assertThat(requestBody.data[0].user_data.fbp).isEqualTo(fbp);
+      });
+    });
 - name: '[Price] A blank item price still fills in a value on a Purchase event'
   code: |-
     mock('getAllEventData', {
@@ -2853,6 +2906,9 @@ setup: "const JSON = require('JSON');\nconst Promise = require('Promise');\ncons
 
 
 ___NOTES___
+
+2026-11-30 - Change Notes:
+  - A _fbc cookie written by the Meta Parameter Builder (fb.{subdomain}.{creation time}.{fbclid}.{appendix}) is no longer replaced when the URL carries the same fbclid: the URL's fbclid is now compared with the cookie's fbclid part instead of its last part, so the original creation time and the appendix are kept in the cookie and in the Conversions API request
 
 2026-11-18 - Change Notes:
   - Credentials are no longer sent in the request URL, so they don't leak into request logs, proxy logs or the server Preview's outgoing-request list: the Conversions API access token now goes in the Authorization header (for the main pixel and every multi-pixel row), and the App Secret Proof goes in the request body
