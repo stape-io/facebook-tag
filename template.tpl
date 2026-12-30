@@ -1054,7 +1054,7 @@ const toBase64 = require('toBase64');
 ==============================================================================*/
 
 const eventData = getAllEventData();
-const API_VERSION = '26.0';
+const API_VERSION = '27.0';
 const PARTNER_AGENT_STRING = 'stape-gtmss-2.1.7' + (data.enableEventEnhancement ? '-ee' : '');
 
 if (shouldExitEarly(data, eventData)) {
@@ -2892,7 +2892,7 @@ setup: "const JSON = require('JSON');\nconst Promise = require('Promise');\ncons
   \ 'TraceId', 'Name'];\nconst requiredBqKeys = ['timestamp', 'type', 'trace_id',\
   \ 'tag_name'];\nconst expectedBqOptions = { ignoreUnknownValues: true };\n\nconst\
   \ expectedValue = 'test';\nconst expectedPixelId = '1111111111111';\nconst expectedPartnerAgent\
-  \ = 'stape-gtmss-2.1.7';\nconst expectedApiVersion = '26.0';\n\n\nconst mockData\
+  \ = 'stape-gtmss-2.1.7';\nconst expectedApiVersion = '27.0';\n\n\nconst mockData\
   \ = {\n  pixelId: expectedPixelId,\n  accessToken: expectedValue,\n  inheritEventName:\
   \ 'override',\n  eventNameCustom: expectedValue,\n  logBigQueryProjectId: expectedBigQuerySettings.logBigQueryProjectId,\n\
   \  logBigQueryDatasetId: expectedBigQuerySettings.logBigQueryDatasetId,\n  logBigQueryTableId:\
@@ -2906,6 +2906,9 @@ setup: "const JSON = require('JSON');\nconst Promise = require('Promise');\ncons
 
 
 ___NOTES___
+
+2026-12-30 - Change Notes:
+  - Bump API version to 27.0, keeping the tag on the latest Meta API version; the request payload is unchanged
 
 2026-11-30 - Change Notes:
   - A _fbc cookie written by the Meta Parameter Builder (fb.{subdomain}.{creation time}.{fbclid}.{appendix}) is no longer replaced when the URL carries the same fbclid: the URL's fbclid is now compared with the cookie's fbclid part instead of its last part, so the original creation time and the appendix are kept in the cookie and in the Conversions API request
